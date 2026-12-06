@@ -97,7 +97,8 @@
     "Narazaka/ManualObjectSyncAdditions",
     "Narazaka/TrainVisionRotator",
     "Narazaka/ReflectionProbeScaleAdjuster",
-    "Narazaka/AddPBCollider"
+    "Narazaka/AddPBCollider",
+    "Narazaka/SimplePlayerMatching"
   ],
   "packages": []
 }
