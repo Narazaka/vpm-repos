@@ -98,7 +98,8 @@
     "Narazaka/TrainVisionRotator",
     "Narazaka/ReflectionProbeScaleAdjuster",
     "Narazaka/AddPBCollider",
-    "Narazaka/SimplePlayerMatching"
+    "Narazaka/SimplePlayerMatching",
+    "Narazaka/MeshSubdivider"
   ],
   "packages": []
 }
