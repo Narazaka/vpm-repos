@@ -137,6 +137,18 @@ jobs:
             echo "name=${{ inputs.unity }} SDK-${{ inputs.vrcsdk-version }}" >> $GITHUB_OUTPUT
           fi
 
+      # A .ulf issued on another machine is rejected; activate with its embedded serial instead
+      - name: Extract Unity serial
+        id: serial
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          serial=$(printf '%s' "$UNITY_LICENSE" | grep -oP '<DeveloperData Value="\K[^"]+' | base64 -d | tail -c +5)
+          [[ "$serial" =~ ^[A-Z0-9]{2}(-[A-Z0-9]{4}){5}$ ]]
+          echo "::add-mask::$serial"
+          echo "::add-mask::${serial%????}XXXX"
+          echo "serial=$serial" >> "$GITHUB_OUTPUT"
+
       # Test
       - name: Run tests
         id: gameci
@@ -145,6 +157,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ steps.serial.outputs.serial }}
         with:
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           testMode: EditMode
@@ -152,14 +165,37 @@ jobs:
           checkName: ${{ steps.case-name.outputs.name }}
           coverageOptions: ${{ inputs.coverageOptions }}${{ inputs.assemblyFilters != '' && format(';assemblyFilters:{0}', inputs.assemblyFilters) || '' }}
 
-      - uses: actions/upload-artifact@v7
+      # Artifacts and caches are not masked, and Unity writes the serial to its log
+      - name: Redact Unity serial
+        id: redact
         if: always()
+        env:
+          UNITY_SERIAL: ${{ steps.serial.outputs.serial }}
+          ARTIFACTS_PATH: ${{ steps.gameci.outputs.artifactsPath }}
+          COVERAGE_PATH: ${{ steps.gameci.outputs.coveragePath }}
+        run: |
+          [ -n "$UNITY_SERIAL" ]
+          for dir in "$ARTIFACTS_PATH" "$COVERAGE_PATH"; do
+            if [ -d "$dir" ]; then
+              sudo find "$dir" -type f -exec sed -i -E 's/[A-Z0-9]{2}(-[A-Z0-9]{4}){5}/[serial]/g' {} +
+            fi
+          done
+          prefix=${UNITY_SERIAL%????}
+          found=$(sudo grep -rlF -e "$prefix" -e "${prefix//-/}" . || [ $? -eq 1 ])
+          if [ -n "$found" ]; then
+            echo "::error::Unity serial left in the workspace"
+            echo "$found"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.redact.outcome == 'success'
         with:
           name: Test ${{ steps.case-name.outputs.name }}
           path: ${{ steps.gameci.outputs.artifactsPath }}
 
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.redact.outcome == 'success'
         with:
           name: Coverage ${{ steps.case-name.outputs.name }}
           path: ${{ steps.gameci.outputs.coveragePath }}
