@@ -99,7 +99,10 @@
     "Narazaka/ReflectionProbeScaleAdjuster",
     "Narazaka/AddPBCollider",
     "Narazaka/SimplePlayerMatching",
-    "Narazaka/MeshSubdivider"
+    "Narazaka/MeshSubdivider",
+    "Narazaka/set-active-on-build",
+    "Narazaka/large-file-warning",
+    "Narazaka/costume-clipping-checker"
   ],
   "packages": []
 }
