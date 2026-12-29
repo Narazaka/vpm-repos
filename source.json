@@ -103,7 +103,8 @@
     "Narazaka/set-active-on-build",
     "Narazaka/large-file-warning",
     "Narazaka/costume-clipping-checker",
-    "Narazaka/Just-Noticeable-Texture-Optimizer"
+    "Narazaka/Just-Noticeable-Texture-Optimizer",
+    "Narazaka/VRCVehicleFloor"
   ],
   "packages": []
 }
